@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz en Vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#161a3d;--bg2:#21275a;--ink:#16182b;--paper:#fff;--mut:#6b7090;--line:#e3e5f0;
+--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--accent:#ffcf3f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Rubik,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;
+background-image:radial-gradient(circle at 15% 10%,#2a3178 0,transparent 40%),radial-gradient(circle at 90% 90%,#2b2264 0,transparent 45%)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+#app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);flex-wrap:wrap}
+.top .sp{flex:1}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-grid;grid-template-columns:1fr 1fr;gap:2px;width:22px;height:22px}
+.logo i b{border-radius:2px}
+.logo i b:nth-child(1){background:var(--red)}.logo i b:nth-child(2){background:var(--blue)}.logo i b:nth-child(3){background:var(--yellow)}.logo i b:nth-child(4){background:var(--green)}
+.btn{border:0;border-radius:10px;padding:12px 20px;min-height:46px;font-weight:700;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.pri{background:var(--accent);color:#1d1600}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+.btn.danger{background:#fde4e8;color:#a3122b}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:14px}
+.btn.big{font-size:20px;padding:14px 28px;min-height:56px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;color:var(--ink);background:#fff}
+textarea{resize:vertical;min-height:70px}
+label.l{display:block;font-size:13px;font-weight:500;color:var(--mut);margin:0 0 4px}
+.card{background:var(--paper);color:var(--ink);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+h1,h2,h3{margin:0 0 10px;line-height:1.1;text-wrap:balance}
+.muted{color:var(--mut)}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+/* home */
+.home{flex:1;display:grid;place-items:center;padding:20px 16px 50px}
+.home .stack{width:100%;max-width:420px;display:grid;gap:18px}
+.home h1{font-size:34px;text-align:center;margin-bottom:16px}
+.home form{display:grid;gap:12px}
+.home #pin{font-size:26px;text-align:center;font-weight:700;letter-spacing:6px}
+.home .host{background:rgba(255,255,255,.08);color:#fff;box-shadow:none;text-align:center}
+.home .host p{color:#c9cbe6;margin:0 0 14px}
+/* library & editor */
+.list{display:grid;gap:12px}
+.qz{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.qz .t{flex:1 1 220px}
+.qz .t b{display:block;font-size:18px}
+.qz .acts{display:flex;gap:8px;flex-wrap:wrap}
+.ed-head{display:grid;gap:10px;margin-bottom:18px}
+.ed-head input{font-size:22px;font-weight:700}
+.qcard{margin-bottom:16px}
+.qcard .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.qcard .num{font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:2px 10px}
+.qcard .hd .sp{flex:1}
+.qcard .meta{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:10px;margin:10px 0}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{display:flex;align-items:center;gap:8px;border-radius:10px;padding:6px 8px 6px 6px}
+.opt .sh{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center}
+.opt .sh svg{width:20px;height:20px;fill:#fff}
+.opt input[type=text]{border:2px solid transparent;background:#f4f5fa}
+.opt input[type=radio]{width:24px;height:24px;flex:none;accent-color:var(--green)}
+.opt.ok{background:#e6f6e1}
+.hint{font-size:13px;color:var(--mut)}
+.bar-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}
+.c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--yellow)}.c3{background:var(--green)}
+/* lobby */
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.lobby .how{font-size:clamp(18px,2.2vw,26px)}
+.lobby .url{font-weight:700;word-break:break-all}
+.pinbox{display:inline-block;margin-top:8px;background:var(--ink);color:#fff;border-radius:14px;padding:6px 20px}
+.pinbox small{display:block;font-size:14px;color:#aab}
+.pinbox b{font-size:clamp(48px,8vw,96px);letter-spacing:6px;line-height:1.1;font-variant-numeric:tabular-nums}
+#qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px}
+#qr img,#qr canvas{width:100%!important;height:100%!important}
+.players{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:26px 0;min-height:60px}
+.chip{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;font-size:18px;animation:pop .25s ease-out}
+.chip:hover{background:#fde4e8;color:#a3122b;text-decoration:line-through}
+.chip.off{opacity:.45}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.foot{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.count{font-size:22px;font-weight:700}
+/* game (host) */
+.game{flex:1;display:flex;flex-direction:column;padding:0 max(3vw,14px) 20px}
+.qtext{background:#fff;color:var(--ink);border-radius:16px;padding:clamp(16px,2.5vw,30px);text-align:center;font-size:clamp(24px,3.6vw,50px);font-weight:700;line-height:1.15;text-wrap:balance}
+.imgbox{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.imgbox.drag{border-color:var(--blue);background:#eef4ff}
+.imgbox img{max-width:220px;max-height:140px;border-radius:8px;object-fit:contain;background:#f4f5fa}
+.imgbox .ia{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 240px}
+.imgbox .ia input[type=text]{flex:1 1 200px;font-size:14px;padding:8px 10px}
+.qimg{flex:1 1 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:0}
+.qimg{flex-direction:column;margin:0;gap:4px}.qimg figcaption{font-size:11px;color:#aab;text-align:center;max-width:60ch}
+.qimg img{max-width:100%;max-height:min(42vh,460px);border-radius:12px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
+.mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;min-height:160px}
+.timer{width:clamp(90px,12vw,150px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(36px,5vw,64px);font-weight:800;background:var(--accent);color:#1d1600;position:relative}
+.timer.low{background:var(--red);color:#fff;animation:pulse 1s infinite}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.stat{text-align:center}
+.stat b{display:block;font-size:clamp(36px,5vw,64px);line-height:1}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans{display:flex;align-items:center;gap:14px;border-radius:12px;padding:clamp(14px,2vw,24px);font-size:clamp(18px,2.4vw,32px);font-weight:700;color:#fff;min-height:clamp(70px,10vh,120px);box-shadow:0 5px 0 rgba(0,0,0,.25);position:relative}
+.ans svg{flex:none;width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);fill:#fff}
+.ans.dim{opacity:.3}
+.ans .ck{margin-left:auto;font-size:1.3em}
+.ans .n{margin-left:auto;background:rgba(0,0,0,.25);border-radius:8px;padding:0 12px}
+.dist{flex:1 1 0;min-height:130px;display:flex;align-items:stretch;justify-content:center;gap:clamp(12px,3vw,40px);padding:20px 0}
+.dist .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:clamp(60px,10vw,130px);height:100%}
+.dist .barv{width:100%;border-radius:8px 8px 0 0;min-height:8px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1);display:flex;justify-content:center;padding-top:6px;overflow:hidden}
+.dist .barv svg{width:26px;height:26px;fill:#fff}
+.dist .lbl{font-size:clamp(22px,3vw,40px);font-weight:800}
+.dist .col.dim{opacity:.35}
+.ctl{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.board{max-width:820px;width:100%;margin:10px auto;display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:12px;padding:14px 20px;font-size:clamp(18px,2.2vw,28px);font-weight:700;animation:slide .35s ease-out backwards}
+.row .pos{width:2em;color:var(--mut)}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pt{font-variant-numeric:tabular-nums}
+@keyframes slide{from{transform:translateX(-30px);opacity:0}}
+.board.mini{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;gap:8px}.board.mini .row{padding:8px 16px;font-size:clamp(16px,1.6vw,20px)}
+@media (max-width:700px){.board.mini{grid-template-columns:1fr}}
+.title-band{text-align:center;font-size:clamp(28px,4vw,52px);font-weight:800;margin:10px 0 6px}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,24px);margin:20px 0}
+.pod{display:flex;flex-direction:column;align-items:center;width:clamp(100px,18vw,220px)}
+.pod .nm{font-weight:800;font-size:clamp(18px,2.4vw,30px);text-align:center;overflow-wrap:anywhere}
+.pod .pt{color:#c9cbe6;margin-bottom:8px}
+.pod .blk{width:100%;border-radius:10px 10px 0 0;display:grid;place-items:start center;padding-top:10px;font-size:clamp(36px,5vw,64px);font-weight:800;color:rgba(255,255,255,.9)}
+.p1 .blk{height:clamp(120px,22vh,240px);background:var(--yellow)}
+.p2 .blk{height:clamp(90px,16vh,175px);background:#8b93b8}
+.p3 .blk{height:clamp(70px,11vh,130px);background:#b8743a}
+/* player */
+.pl{flex:1;display:flex;flex-direction:column;padding:12px;gap:12px}
+.pl .info{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:4px 6px}
+.pl .center{flex:1;display:grid;place-items:center;text-align:center;padding:20px}
+.pl .center h2{font-size:30px}
+.pl .center p{color:#c9cbe6;font-size:18px;margin:4px 0}
+.pgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbtn{border:0;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:17px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.25);min-height:120px;text-align:center}
+.pbtn svg{width:48px;height:48px;fill:#fff}
+.pbtn.two{grid-column:span 1}
+.pimg{display:flex;justify-content:center}.pimg img{max-width:100%;max-height:30vh;border-radius:12px;background:#fff;object-fit:contain}
+.pq{background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;font-weight:700;font-size:17px;text-align:center}
+.res{flex:1;display:grid;place-items:center;text-align:center;border-radius:18px;padding:24px}
+.res.ok{background:var(--green)}.res.no{background:var(--red)}.res.none{background:#454b7a}
+.res h2{font-size:40px}
+.res .pts{font-size:28px;font-weight:800;background:rgba(0,0,0,.2);border-radius:10px;padding:6px 16px;display:inline-block;margin:8px 0}
+.foot-bar{display:flex;justify-content:space-between;background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:700}
+.spin{width:46px;height:46px;border:5px solid rgba(255,255,255,.25);border-top-color:var(--accent);border-radius:50%;animation:rot 1s linear infinite;margin:0 auto 16px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.banner{background:#fde4e8;color:#a3122b;border-radius:10px;padding:8px 12px;font-weight:500;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#fff;color:var(--ink);padding:12px 20px;border-radius:12px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .25s;z-index:9;max-width:90vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+details{margin-top:10px}
+summary{cursor:pointer;color:#c9cbe6}
+@media (max-width:700px){
+ .lobby{grid-template-columns:1fr;text-align:center}
+ #qr{margin:0 auto;width:170px;height:170px}
+ .answers{grid-template-columns:1fr}
+ .opts{grid-template-columns:1fr}
+ .mid{min-height:110px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="home"><div class="spin"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SH=['<svg viewBox="0 0 32 32"><path d="M16 4 29 27H3Z"/></svg>','<svg viewBox="0 0 32 32"><path d="M16 2 30 16 16 30 2 16Z"/></svg>','<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/></svg>','<svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="2"/></svg>'];
+const PREFIX='quizenvivo-es-v1-';
+const LOGO='<div class="logo"><i><b></b><b></b><b></b><b></b></i>Quiz en Vivo</div>';
+const store={get(k,d){try{const v=localStorage.getItem('es-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('es-'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const fmt=n=>Math.round(n).toLocaleString('es');
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const peerOk=()=>typeof window.Peer==='function';
+
+/* ---------- quizzes (salvos neste navegador) ---------- */
+const SAMPLE={id:'exemplo-bioetica',title:'Bioética en investigación (ejemplo)',questions:[
+{text:'¿Qué documento de 1947 estableció el consentimiento voluntario como absolutamente esencial en la investigación con seres humanos?',options:['Código de Núremberg','Declaración de Helsinki','Informe Belmont','Resolución CNS 466/2012 (Brasil)'],correct:0,time:20,points:1},
+{text:'¿Cuáles son los tres principios éticos básicos del Informe Belmont (1979)?',options:['Respeto por las personas, beneficencia y justicia','Autonomía, confidencialidad y lealtad','No maleficencia, prudencia y equidad','Veracidad, fidelidad y justicia'],correct:0,time:20,points:1},
+{text:'¿Qué entidad elaboró la Declaración de Helsinki?',options:['Organización Mundial de la Salud','Asociación Médica Mundial','UNESCO','Consejo Nacional de Salud (Brasil)'],correct:1,time:20,points:1},
+{text:'¿Qué resolución regula hoy la investigación con seres humanos en Brasil?',options:['Resolución CNS 196/1996','Resolución CFO 118/2012','Resolución CNS 466/2012','Ley 9.610/1998'],correct:2,time:20,points:1},
+{text:'¿En qué plataforma se someten los proyectos al Sistema CEP/Conep de Brasil?',options:['Plataforma Lattes','Plataforma Sucupira','Plataforma Brasil','SciELO'],correct:2,time:15,points:1},
+{text:'El comité de ética puede aprobar la dispensa del consentimiento informado cuando haya una justificación adecuada.',options:['Verdadero','Falso'],correct:0,time:15,points:1},
+{text:'¿Qué cuatro principios reúne el principialismo de Beauchamp y Childress?',options:['Autonomía, beneficencia, no maleficencia y justicia','Autonomía, confidencialidad, beneficencia y utilidad','Dignidad, solidaridad, justicia y prudencia','Beneficencia, lealtad, veracidad y equidad'],correct:0,time:30,points:2}]};
+const MOD1={id:'bioetica-modulo1',title:'Bioética – Módulo 1',questions:[
+{text:'El juramento hipocrático fue escrito por el propio Hipócrates.',options:['Verdadero','Falso'],correct:1,time:20,points:1},
+{text:'Los médicos nazis eran, en general, personas sin estudios.',options:['Verdadero','Falso'],correct:1,time:20,points:1},
+{text:'El estudio de Tuskegee tuvo lugar en la Alemania nazi.',options:['Verdadero','Falso'],correct:1,time:20,points:1},
+{text:'El principialismo tiene cuatro principios.',options:['Verdadero','Falso'],correct:0,time:20,points:1},
+{text:'El Informe Belmont es anterior al libro de Beauchamp y Childress.',options:['Verdadero','Falso'],correct:0,time:20,points:1},
+{text:'¿Cuál es el primer punto del Código de Núremberg (1947)?',options:['Secreto médico','Consentimiento voluntario','Uso de placebo','Revisión por un comité'],correct:1,time:30,points:1},
+{text:'En Tuskegee, ¿qué tratamiento se negó a los participantes?',options:['Insulina','Vacuna','Penicilina','Quimioterapia'],correct:2,time:20,points:1},
+{text:'¿Qué principio separaron Beauchamp y Childress de la beneficencia del Belmont?',options:['No maleficencia','Autonomía','Justicia','Equidad'],correct:0,time:30,points:1},
+{text:'¿Quién propuso la bioética de intervención?',options:['Schramm y Kottow','Beauchamp y Childress','Jonsen y Toulmin','Garrafa y Porto'],correct:3,time:20,points:1},
+{text:'En la bioética de protección, quien ya no puede protegerse por sí mismo está…',options:['Vulnerable','Vulnerado','Autónomo','Beneficiado'],correct:1,time:30,points:1}]};
+let quizzes=store.get('qav-quizzes',null);
+if(!Array.isArray(quizzes)){quizzes=[JSON.parse(JSON.stringify(SAMPLE))];store.set('qav-quizzes',quizzes)}
+const M1IMG=["https://upload.wikimedia.org/wikipedia/commons/1/1a/HippocraticOath.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Nuremberg_Palace_of_Justice_renovations.jpg/960px-Nuremberg_Palace_of_Justice_renovations.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/29/Treponema_pallidum.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Johnny-automatic-scales-of-justice.svg/960px-Johnny-automatic-scales-of-justice.svg.png", "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Belmont_Manor%2C_exterior_%2821005895983%29.jpg/960px-Belmont_Manor%2C_exterior_%2821005895983%29.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Interior_of_Courtroom_600_-_Palace_of_Justice_-_Where_Nuremberg_Trials_Were_Held_-_Nuremberg-Nurnberg_-_Germany_-_01.jpg/960px-Interior_of_Courtroom_600_-_Palace_of_Justice_-_Where_Nuremberg_Trials_Were_Held_-_Nuremberg-Nurnberg_-_Germany_-_01.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Lilly_Aseptic_Metal_Pocket_Cases_for_Physicians_-_DPLA_-_0cb78a1b4cd94b5b0e7a1db1ed7919dd_%28page_7%29.jpg/960px-Lilly_Aseptic_Metal_Pocket_Cases_for_Physicians_-_DPLA_-_0cb78a1b4cd94b5b0e7a1db1ed7919dd_%28page_7%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/a1/Stethoscope-2.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Latin_America_%28orthographic_projection%29.svg/960px-Latin_America_%28orthographic_projection%29.svg.png", "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Shelter_for_Families_%286443%29_-_The_Noun_Project.svg/960px-Shelter_for_Families_%286443%29_-_The_Noun_Project.svg.png"];
+const M1CRED=['Juramento hipocrático, manuscrito bizantino del s. XII · dominio público · Wikimedia Commons',
+'Palacio de Justicia de Núremberg, 1945 · Charles W. Alexander · dominio público · Wikimedia Commons',
+'Treponema pallidum · CDC · dominio público · Wikimedia Commons',
+'Balanza · johnny_automatic · CC0 · Wikimedia Commons',
+'Belmont Manor, Elkridge (EE. UU.) · Preservation Maryland · CC BY-SA 2.0 · Wikimedia Commons',
+'Sala 600, Palacio de Justicia de Núremberg · Adam Jones · CC BY-SA 3.0 · Wikimedia Commons',
+'Estuche médico Eli Lilly, inicios del s. XX · dominio público · Wikimedia Commons',
+'Estetoscopio · HujiStat · dominio público · Wikimedia Commons',
+'América Latina · Heraldry · CC BY-SA 3.0 · Wikimedia Commons',
+'Shelter for Families · Iconathon/The Noun Project · CC0 · Wikimedia Commons'];
+MOD1.questions.forEach((q,i)=>{q.img=M1IMG[i];q.cred=M1CRED[i]});
+if(!store.get('qav-seed-m1',false)){if(!quizzes.some(q=>q.id===MOD1.id))quizzes.unshift(JSON.parse(JSON.stringify(MOD1)));store.set('qav-quizzes',quizzes);store.set('qav-seed-m1',true)}
+if(!store.get('qav-seed-m1-img',false)){const q=quizzes.find(x=>x.id===MOD1.id);if(q)q.questions.forEach(x=>{const m=MOD1.questions.find(y=>y.text===x.text);if(m&&!x.img){x.img=m.img;x.cred=m.cred}});store.set('qav-quizzes',quizzes);store.set('qav-seed-m1-img',true)}
+const saveQuizzes=()=>{if(!store.set('qav-quizzes',quizzes))toast('Espacio del navegador lleno: elimine imágenes o cuestionarios antiguos (exporte antes).')};
+const okImg=v=>typeof v==='string'&&(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)||/^https:\/\/[^\s"'<>]+$/.test(v));
+/* reduz a imagem para no máx. 1280×800 e ~150 KB, para caber no navegador */
+function imgFromFile(file){return new Promise((ok,no)=>{
+  if(!file||!/^image\//.test(file.type))return no(new Error('no es una imagen'));
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/im.naturalWidth,800/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    URL.revokeObjectURL(url);let d=c.toDataURL('image/jpeg',.82);if(d.length>400000)d=c.toDataURL('image/jpeg',.6);ok(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('imagen ilegible'))};im.src=url})}
+const blankQ=(tf)=>tf?{text:'',options:['Verdadero','Falso'],correct:0,time:20,points:1}:{text:'',options:['','','',''],correct:0,time:20,points:1};
+
+function cleanQuiz(q){
+  const out=[];const errs=[];
+  q.questions.forEach((x,i)=>{
+    const idx=[];x.options.forEach((o,j)=>{if(String(o).trim())idx.push(j)});
+    if(!String(x.text).trim())errs.push(`Pregunta ${i+1}: falta el enunciado.`);
+    else if(idx.length<2)errs.push(`Pregunta ${i+1}: complete al menos 2 alternativas.`);
+    else if(!idx.includes(x.correct))errs.push(`Pregunta ${i+1}: marque la alternativa correcta.`);
+    else out.push({text:x.text.trim(),options:idx.map(j=>x.options[j].trim()),correct:idx.indexOf(x.correct),time:+x.time||20,points:+x.points,img:okImg(x.img)?x.img:'',cred:okImg(x.img)?String(x.cred||'').slice(0,200):''});
+  });
+  return {title:q.title||'Quiz',questions:out,errs};
+}
+
+
+function fromJson(t){const d=JSON.parse(t);if(!Array.isArray(d.questions))throw new Error('formato desconhecido');
+  return {id:uid(),title:String(d.title||'Importado'),questions:d.questions.map(q=>({text:String(q.text||''),options:(q.options||[]).slice(0,4).map(String),correct:+q.correct||0,time:+q.time||20,points:q.points==null?1:+q.points,img:okImg(q.img)?q.img:'',cred:String(q.cred||'').slice(0,200)}))}}
+let xlsxLib=null;
+function loadXlsx(){return xlsxLib||(xlsxLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{xlsxLib=null;no(new Error('sin internet para leer hojas de cálculo'))};document.head.appendChild(sc)}))}
+/* Lê o modelo de planilha do Kahoot: Pergunta | Resposta 1–4 | Tempo | Resposta(s) correta(s) */
+async function fromSheet(f){
+  const X=await loadXlsx();const wb=X.read(await f.arrayBuffer(),{type:'array'});
+  const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const h=rows.findIndex(r=>r.some(c=>/^(question|pergunta|pregunta)/i.test(String(c).trim())));
+  if(h<0)throw new Error('no encontré la fila de encabezado "Question"');
+  const col=rows[h].findIndex(c=>/^(question|pergunta|pregunta)/i.test(String(c).trim()));
+  const qs=[];let multi=0,tf=0;
+  for(const r of rows.slice(h+1)){
+    const text=String(r[col]).trim();if(!text)continue;
+    let opts=[1,2,3,4].map(k=>String(r[col+k]??'').trim());
+    const cor=String(r[col+6]).split(/[,;\s]+/).map(n=>parseInt(n)-1).filter(n=>n>=0&&n<4);
+    if(cor.length>1)multi++;
+    /* Verdadeiro/Falso: ignora sobras do modelo nas colunas 3 e 4 */
+    if(/^(verdadeiro|verdadero|true)$/i.test(opts[0])&&/^(falso|false)$/i.test(opts[1])&&(opts[2]||opts[3])){opts=[opts[0],opts[1],'',''];tf++}
+    qs.push({text,options:opts,correct:cor.length?cor[0]:0,time:+r[col+5]||20,points:1});
+  }
+  const warn=[multi?`${multi} pregunta(s) con más de una correcta: usé solo la primera.`:'',tf?`${tf} pregunta(s) V/F tenían alternativas extra, eliminadas.`:''].join(' ').trim();
+  return {id:uid(),title:f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Importado',questions:qs,warn};
+}
+
+/* ---------- roteamento ---------- */
+function start(){
+  const p=new URLSearchParams(location.search).get('pin');
+  if(p&&/^\d{6}$/.test(p))return renderHome(p);
+  renderHome('');
+}
+
+/* ---------- início ---------- */
+function renderHome(pin){
+  document.title='Quiz en Vivo';
+  app.innerHTML=`<header class="top">${LOGO}</header>
+  <main class="home"><div class="stack">
+   <section class="card"><h1>Entrar al juego</h1>
+    <form id="jf"><input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN del juego" aria-label="PIN del juego" value="${esc(pin)}">
+    <input id="nick" maxlength="18" autocomplete="nickname" placeholder="Tu apodo" aria-label="Tu apodo" value="${esc(store.get('qav-nick',''))}">
+    <button class="btn pri big">Entrar</button></form></section>
+   ${pin?'':`<section class="card host"><h2>¿Vas a presentar?</h2><p>Arma las preguntas, proyecta el PIN y sigue las respuestas en vivo.</p><button class="btn" id="goHost">Crear o abrir un cuestionario</button></section>`}
+  </div></main>`;
+  $('#pin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
+  $('#jf').addEventListener('submit',e=>{e.preventDefault();
+    const pin=$('#pin').value.trim(),nick=$('#nick').value.trim().replace(/\s+/g,' ');
+    if(!/^\d{6}$/.test(pin))return toast('El PIN tiene 6 números.');
+    if(nick.length<2)return toast('Elige un apodo (mín. 2 letras).');
+    store.set('qav-nick',nick);joinGame(pin,nick);
+  });
+  $('#goHost')?.addEventListener('click',renderLibrary);
+  (pin?$('#nick'):$('#pin')).focus();
+}
+
+/* ---------- biblioteca ---------- */
+function renderLibrary(){
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><button class="btn ghost sm" id="back">Inicio</button></header>
+  <div class="wrap"><div class="card">
+   <div class="qz" style="margin-bottom:16px"><div class="t"><h2>Tus cuestionarios</h2><span class="hint">Se guardan en este navegador. Exporta para llevarlos a otra computadora.</span></div>
+   <div class="acts"><button class="btn pri" id="new">Nuevo cuestionario</button><label class="btn ghost" style="color:var(--ink);background:#eef0f8">Importar<input type="file" id="imp" accept=".json,.xlsx,.xls,.csv,application/json" hidden></label></div></div>
+   <div class="list">${quizzes.map((q,i)=>`<div class="qz card" style="box-shadow:none;border:2px solid var(--line);padding:14px 16px">
+     <div class="t"><b>${esc(q.title||'Sin título')}</b><span class="hint">${q.questions.length} pregunta${q.questions.length===1?'':'s'}</span></div>
+     <div class="acts"><button class="btn pri sm" data-a="play" data-i="${i}">Presentar</button><button class="btn sm" style="background:#eef0f8" data-a="edit" data-i="${i}">Editar</button><button class="btn sm" style="background:#eef0f8" data-a="dup" data-i="${i}">Duplicar</button><button class="btn danger sm" data-a="del" data-i="${i}">Eliminar</button></div></div>`).join('')||'<p class="muted">Aún no hay cuestionarios.</p>'}</div>
+  </div></div>`;
+  $('#back').onclick=()=>renderHome('');
+  $('#new').onclick=()=>{quizzes.unshift({id:uid(),title:'',questions:[blankQ()]});saveQuizzes();renderEditor(0)};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const q=/\.(xlsx|xls|csv)$/i.test(f.name)?await fromSheet(f):fromJson(await f.text());
+      if(!q.questions.length)throw new Error('no se encontraron preguntas');
+      quizzes.unshift(q);saveQuizzes();renderLibrary();toast(`Importado: ${q.questions.length} preguntas.`+(q.warn?' '+q.warn:''))}
+    catch(err){toast('No se pudo importar: '+(err.message||'archivo inválido'))}};
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a;
+    if(a==='play')return hostGame(quizzes[i]);
+    if(a==='edit')return renderEditor(i);
+    if(a==='dup'){const c=JSON.parse(JSON.stringify(quizzes[i]));c.id=uid();c.title=(c.title||'Quiz')+' (copia)';quizzes.splice(i+1,0,c);saveQuizzes();return renderLibrary()}
+    if(a==='del'){if(b.dataset.sure){quizzes.splice(i,1);saveQuizzes();renderLibrary()}else{b.dataset.sure=1;b.textContent='¿Confirmar?'}}
+  });
+}
+
+/* ---------- editor ---------- */
+let editHandler=null,pasteHandler=null;
+addEventListener('paste',e=>pasteHandler&&pasteHandler(e));
+function renderEditor(qi){
+  const quiz=quizzes[qi];
+  const optRow=(q,i,j)=>`<div class="opt ${q.correct===j?'ok':''}"><span class="sh c${j}">${SH[j]}</span>
+    <input type="text" data-f="opt" data-q="${i}" data-o="${j}" maxlength="90" placeholder="Alternativa ${j+1}${j>1?' (opcional)':''}" value="${esc(q.options[j]??'')}" aria-label="Alternativa ${j+1}">
+    <input type="radio" name="c${i}" data-f="cor" data-q="${i}" data-o="${j}" ${q.correct===j?'checked':''} aria-label="Marcar alternativa ${j+1} como correcta" title="Correcta"></div>`;
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><button class="btn ghost sm" id="back">Mis cuestionarios</button><button class="btn ghost sm" id="exp">Exportar</button><button class="btn pri sm" id="play">Presentar</button></header>
+  <div class="wrap">
+   <div class="card ed-head"><label class="l" for="tt">Título del cuestionario</label><input id="tt" maxlength="80" placeholder="Ej.: Repaso del módulo 1" value="${esc(quiz.title)}"></div>
+   ${quiz.questions.map((q,i)=>`<div class="card qcard">
+     <div class="hd"><span class="num">${i+1}</span><span class="sp"></span>
+      <button class="btn sm" style="background:#eef0f8" data-s="up" data-q="${i}" ${i===0?'disabled':''} aria-label="Subir">↑</button>
+      <button class="btn sm" style="background:#eef0f8" data-s="down" data-q="${i}" ${i===quiz.questions.length-1?'disabled':''} aria-label="Bajar">↓</button>
+      <button class="btn sm" style="background:#eef0f8" data-s="dup" data-q="${i}">Duplicar</button>
+      <button class="btn danger sm" data-s="del" data-q="${i}" ${quiz.questions.length<2?'disabled':''}>Eliminar</button></div>
+     <label class="l" for="t${i}">Pregunta</label><textarea id="t${i}" data-f="text" data-q="${i}" maxlength="240" placeholder="Escribe la pregunta">${esc(q.text)}</textarea>
+     <div class="meta"><div><label class="l">Tiempo</label><select data-f="time" data-q="${i}">${[5,10,15,20,30,45,60,90,120,240].map(t=>`<option value="${t}" ${+q.time===t?'selected':''}>${t} s</option>`).join('')}</select></div>
+     <div><label class="l">Puntos</label><select data-f="points" data-q="${i}">${[[1,'Normales'],[2,'Dobles'],[0,'Sin puntos']].map(([v,l])=>`<option value="${v}" ${+q.points===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+     <div class="imgbox" data-drop="${i}">${okImg(q.img)?`<img src="${esc(q.img)}" alt="Imagen de la pregunta ${i+1}">`:''}
+      <div class="ia"><label class="btn sm" style="background:#eef0f8">${q.img?'Cambiar imagen':'+ Imagen'}<input type="file" accept="image/*" data-f="img" data-q="${i}" hidden></label>
+      ${q.img?`<button class="btn danger sm" data-s="noimg" data-q="${i}">Quitar</button>`:`<input type="text" data-f="imgurl" data-q="${i}" placeholder="o pega un enlace https:// de imagen" aria-label="Enlace de la imagen">`}
+      <span class="hint">${q.img?(q.cred?'Crédito: '+esc(q.cred):'Aparece en la pantalla proyectada y en el celular de los participantes.'):'Arrastra una imagen aquí, elige un archivo o pega (Ctrl+V) con el cursor en esta pregunta.'}</span></div></div>
+     <div class="opts" style="margin-top:12px">${[0,1,2,3].map(j=>optRow(q,i,j)).join('')}</div>
+     <p class="hint">Marca el círculo de la alternativa correcta. Deja vacías las que no uses.</p></div>`).join('')}
+   <div class="bar-actions"><button class="btn" id="addQ">+ Pregunta de opción múltiple</button><button class="btn" id="addTF">+ Verdadero o falso</button></div>
+  </div>`;
+  let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveQuizzes,300)};
+  $('#back').onclick=()=>{saveQuizzes();renderLibrary()};
+  $('#exp').onclick=()=>{saveQuizzes();download((quiz.title||'quiz').replace(/[^\w\-]+/g,'_')+'.json',JSON.stringify({title:quiz.title,questions:quiz.questions},null,2),'application/json')};
+  $('#play').onclick=()=>{saveQuizzes();hostGame(quiz)};
+  $('#tt').oninput=e=>{quiz.title=e.target.value;save()};
+  if(editHandler){app.removeEventListener('input',editHandler);app.removeEventListener('change',editHandler)}
+  editHandler=onEdit;app.addEventListener('input',onEdit);app.addEventListener('change',onEdit);
+  function onEdit(e){if(!document.body.contains(e.target)||!$('#tt'))return;const t=e.target,f=t.dataset.f;if(!f)return;const q=quiz.questions[+t.dataset.q];
+    if(f==='img'){const file=t.files&&t.files[0];if(file)setImg(+t.dataset.q,file);return}
+    if(f==='imgurl'){if(e.type!=='change')return;const v=t.value.trim();if(!v)return;if(!okImg(v))return toast('Usa un enlace que empiece con https://');q.img=v;q.cred='';return rerender()}
+    if(f==='text')q.text=t.value;else if(f==='opt')q.options[+t.dataset.o]=t.value;else if(f==='time')q.time=+t.value;else if(f==='points')q.points=+t.value;
+    else if(f==='cor'){q.correct=+t.dataset.o;t.closest('.opts').querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('ok',j===q.correct))}
+    save()}
+  function setImg(i,file){imgFromFile(file).then(d=>{quiz.questions[i].img=d;quiz.questions[i].cred='';rerender()}).catch(err=>toast('No se pudo usar la imagen: '+err.message))}
+  app.querySelectorAll('[data-drop]').forEach(b=>{const i=+b.dataset.drop;
+    b.ondragover=e=>{e.preventDefault();b.classList.add('drag')};b.ondragleave=()=>b.classList.remove('drag');
+    b.ondrop=e=>{e.preventDefault();b.classList.remove('drag');const f=[...(e.dataTransfer?.files||[])].find(x=>/^image\//.test(x.type));if(f)setImg(i,f);else toast('Suelta un archivo de imagen.')}});
+  pasteHandler=e=>{if(!$('#tt'))return;const card=document.activeElement?.closest?.('.qcard');if(!card)return;
+    const it=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;
+    e.preventDefault();setImg(+card.querySelector('[data-drop]').dataset.drop,it.getAsFile())};
+  const rerender=(focus)=>{saveQuizzes();const y=scrollY;renderEditor(qi);scrollTo(0,y);if(focus!=null){const el=$('#t'+focus);el?.focus();el?.scrollIntoView({block:'center'})}};
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,a=b.dataset.s,Q=quiz.questions;
+    if(a==='up')[Q[i-1],Q[i]]=[Q[i],Q[i-1]];
+    if(a==='down')[Q[i+1],Q[i]]=[Q[i],Q[i+1]];
+    if(a==='noimg'){Q[i].img='';Q[i].cred='';return rerender()}
+    if(a==='dup')Q.splice(i+1,0,JSON.parse(JSON.stringify(Q[i])));
+    if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Confirmar?';return}Q.splice(i,1)}
+    rerender()});
+  $('#addQ').onclick=()=>{quiz.questions.push(blankQ());rerender(quiz.questions.length-1)};
+  $('#addTF').onclick=()=>{quiz.questions.push(blankQ(true));rerender(quiz.questions.length-1)};
+}
+
+/* ================= APRESENTADOR ================= */
+let H=null;
+function hostGame(raw){
+  const q=cleanQuiz(raw);
+  if(q.errs.length)return toast(q.errs[0]);
+  if(!q.questions.length)return toast('Agrega al menos una pregunta.');
+  if(!peerOk())return toast('Sin internet para cargar el módulo de conexión. Revisa la red y recarga.');
+  H={quiz:q,pin:'',peer:null,ready:false,err:'',players:new Map(),banned:new Set(),qi:-1,phase:'lobby',qStart:0,endAt:0,timer:null};
+  addEventListener('beforeunload',warnLeave);
+  openPeer(0);renderLobby();
+}
+function warnLeave(e){if(H&&H.phase!=='end'){e.preventDefault();e.returnValue=''}}
+function openPeer(tries){
+  const pin=String(100000+Math.floor(Math.random()*900000));
+  H.pin=pin;H.ready=false;H.err='';
+  const peer=new Peer(PREFIX+pin);H.peer=peer;
+  peer.on('open',()=>{if(H?.peer!==peer)return;H.ready=true;if(H.phase==='lobby')renderLobby()});
+  peer.on('error',e=>{if(H?.peer!==peer)return;
+    if(e.type==='unavailable-id'&&tries<6){peer.destroy();openPeer(tries+1);return}
+    if(e.type==='peer-unavailable')return;
+    if(!H.ready){H.err='No se pudo abrir la sala ('+e.type+'). Revisa la internet e inténtalo de nuevo.';renderLobby()}
+    else toast('Problema de conexión: '+e.type)});
+  peer.on('disconnected',()=>{if(H?.peer===peer&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(x){}},1000)});
+  peer.on('connection',conn=>{
+    conn.on('data',d=>onHostData(conn,d));
+    const gone=()=>{for(const p of H?.players.values()||[])if(p.conn===conn){p.online=false;p.conn=null;refreshHost()}};
+    conn.on('close',gone);conn.on('error',gone);
+  });
+}
+const sendImg=p=>{if(H.phase!=='question')return;const Q=H.quiz.questions[H.qi];if(okImg(Q.img)&&p.imgFor!==H.qi){send(p,{t:'img',i:H.qi,src:Q.img});p.imgFor=H.qi}};
+const send=(p,m)=>{try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}};
+function cleanName(s){return String(s||'').replace(/[\u0000-\u001f​-‏‪-‮]/g,'').replace(/\s+/g,' ').trim().slice(0,18)}
+function onHostData(conn,d){
+  if(!H||!d||typeof d!=='object')return;
+  if(d.t==='join'){
+    const id=String(d.id||'').slice(0,40);if(!id)return;
+    if(H.banned.has(id)){try{conn.send({t:'kicked'})}catch(e){}setTimeout(()=>conn.close(),300);return}
+    let p=H.players.get(id);
+    if(p){if(p.conn&&p.conn!==conn)try{p.conn.close()}catch(e){};p.conn=conn;p.online=true}
+    else{
+      if(H.phase==='end'){try{conn.send({t:'msg',text:'Este juego ya terminó.'})}catch(e){}return}
+      let name=cleanName(d.name)||'Jugador',base=name,n=2;
+      const taken=()=>[...H.players.values()].some(x=>x.name.toLowerCase()===name.toLowerCase());
+      while(taken())name=base.slice(0,15)+' '+(n++);
+      p={id,name,conn,online:true,score:0,answers:{},streak:0};H.players.set(id,p);
+    }
+    send(p,{t:'welcome',name:p.name,title:H.quiz.title});p.imgFor=-1;sendImg(p);
+    sendState(p);refreshHost();
+  }else if(d.t==='answer'){
+    const p=[...H.players.values()].find(x=>x.conn===conn);if(!p)return;
+    const i=+d.i,c=+d.c,Q=H.quiz.questions[H.qi];
+    if(H.phase!=='question'||i!==H.qi||p.answers[i]||!(c>=0&&c<Q.options.length))return;
+    const ms=Math.max(0,Date.now()-H.qStart),lim=Q.time*1000,ok=c===Q.correct;
+    let pts=ok&&ms<=lim+800?Math.round(1000*(1-Math.min(ms,lim)/lim/2))*Q.points:0;
+    p.streak=ok?p.streak+1:0;
+    p.answers[i]={c,ok,pts,ms};p.score+=pts;
+    sendState(p);refreshHost();
+    const on=[...H.players.values()].filter(x=>x.online);
+    if(on.length&&on.every(x=>x.answers[i]))setTimeout(()=>{if(H&&H.phase==='question'&&H.qi===i)reveal()},700);
+  }
+}
+function ranking(){return [...H.players.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name))}
+function sendState(p){
+  const n=H.quiz.questions.length,Q=H.quiz.questions[H.qi];
+  if(H.phase==='lobby')return send(p,{t:'state',phase:'lobby'});
+  if(H.phase==='question')return send(p,{t:'state',phase:'question',i:H.qi,n,text:Q.text,opts:Q.options,left:H.endAt-Date.now(),answered:p.answers[H.qi]?p.answers[H.qi].c:null});
+  const r=ranking(),rank=r.indexOf(p)+1;
+  if(H.phase==='end')return send(p,{t:'state',phase:'end',score:p.score,rank,total:r.length});
+  const a=p.answers[H.qi];
+  send(p,{t:'state',phase:'result',i:H.qi,n,ok:a?a.ok:null,pts:a?a.pts:0,streak:p.streak,score:p.score,rank,total:r.length,right:Q.options[Q.correct]});
+}
+const broadcast=()=>H.players.forEach(sendState);
+function refreshHost(){if(!H)return;if(H.phase==='lobby')renderLobby();else if(H.phase==='question')updateQ()}
+function joinUrl(){
+  if(/^https?:$/.test(location.protocol))return location.origin+location.pathname;
+  return store.get('qav-url','');
+}
+function renderLobby(){
+  const url=joinUrl(),pl=[...H.players.values()];
+  document.title='PIN '+H.pin+' · Quiz en Vivo';
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><button class="btn ghost sm" id="fs">Pantalla completa</button><button class="btn ghost sm" id="quit">Salir</button></header>
+  <div class="wrap">
+   <div class="card lobby"><div>
+     <div class="how">${url?`Entra en <span class="url">${esc(url.replace(/^https?:\/\//,''))}</span><br>e ingresa el PIN:`:'PIN del juego:'}</div>
+     <div class="pinbox"><small>PIN del juego</small><b>${H.ready?H.pin.replace(/(\d{3})(\d{3})/,'$1 $2'):'······'}</b></div>
+     ${H.err?`<p class="banner" style="margin-top:12px">${esc(H.err)} <button class="btn sm" id="retry">Reintentar</button></p>`:''}
+     ${H.ready?'':(H.err?'':'<p class="muted">Abriendo la sala…</p>')}
+     ${/^https?:$/.test(location.protocol)?'':`<details ${url?'':'open'}><summary style="color:var(--mut)">Dirección pública de la app (para el código QR)</summary>
+       <p class="hint">Abriste el archivo directamente desde la computadora. Publica este mismo archivo en internet (p. ej., Netlify Drop o GitHub Pages) y pega aquí la dirección para que los celulares accedan.</p>
+       <input id="pubUrl" placeholder="https://seu-quiz.netlify.app" value="${esc(url)}"></details>`}
+   </div><div id="qr" aria-label="Código QR para entrar" ${url&&H.ready?'':'hidden'}></div></div>
+   <div class="players">${pl.length?pl.map(p=>`<button class="chip ${p.online?'':'off'}" data-k="${esc(p.id)}" title="Haz clic para quitar">${esc(p.name)}</button>`).join(''):'<p style="color:#c9cbe6">Esperando participantes…</p>'}</div>
+   <div class="foot"><div class="count">${pl.length} participante${pl.length===1?'':'s'}</div><span class="hint" style="color:#c9cbe6">${esc(H.quiz.title)} · ${H.quiz.questions.length} preguntas</span>
+   <button class="btn pri big" id="primary" ${H.ready&&pl.length?'':'disabled'}>Comenzar</button></div>
+  </div>`;
+  if(url&&H.ready&&window.QRCode){try{new QRCode($('#qr'),{text:url+'?pin='+H.pin,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+  $('#fs').onclick=fullscreen;$('#quit').onclick=quitHost;
+  $('#retry')?.addEventListener('click',()=>{try{H.peer.destroy()}catch(e){}openPeer(0);renderLobby()});
+  $('#pubUrl')?.addEventListener('change',e=>{let v=e.target.value.trim();if(v&&!/^https?:\/\//.test(v))v='https://'+v;store.set('qav-url',v.replace(/\?.*$/,''));renderLobby()});
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const p=H.players.get(b.dataset.k);if(!p)return;H.banned.add(p.id);send(p,{t:'kicked'});H.players.delete(p.id);setTimeout(()=>{try{p.conn?.close()}catch(e){}},300);renderLobby()});
+  $('#primary').onclick=()=>startQuestion(0);
+}
+function fullscreen(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
+function quitHost(){
+  if(H.phase!=='end'&&H.phase!=='lobby'&&!confirmSoft('#quit'))return;
+  H.players.forEach(p=>send(p,{t:'msg',text:'El presentador terminó el juego.'}));
+  clearInterval(H.timer);setTimeout(()=>{try{H?.peer.destroy()}catch(e){}H=null},400);
+  removeEventListener('beforeunload',warnLeave);renderLibrary();
+}
+function confirmSoft(sel){const b=$(sel);if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='¿Terminar de verdad?';return false}
+function startQuestion(i){
+  const Q=H.quiz.questions[i];
+  H.qi=i;H.phase='question';H.qStart=Date.now()+300;H.endAt=H.qStart+Q.time*1000;
+  const opts=Q.options.map((o,j)=>`<div class="ans c${j}">${SH[j]}<span>${esc(o)}</span></div>`).join('');
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><span style="font-weight:700">${i+1} / ${H.quiz.questions.length}</span><button class="btn ghost sm" id="fs">Pantalla completa</button></header>
+  <div class="game"><div class="qtext">${esc(Q.text)}</div>
+   <div class="mid"><div class="timer" id="tm">${Q.time}</div>${okImg(Q.img)?`<figure class="qimg"><img src="${esc(Q.img)}" alt="">${Q.cred?`<figcaption>${esc(Q.cred)}</figcaption>`:''}</figure>`:''}<div class="stat"><b id="na">0</b>respuestas</div></div>
+   <div class="answers">${opts}</div>
+   <div class="ctl"><button class="btn ghost" id="primary">Terminar tiempo</button></div></div>`;
+  $('#fs').onclick=fullscreen;$('#primary').onclick=reveal;
+  H.players.forEach(sendImg);broadcast();clearInterval(H.timer);H.timer=setInterval(()=>{updateQ();if(Date.now()>=H.endAt)reveal()},200);updateQ();
+}
+function updateQ(){
+  const tm=$('#tm'),na=$('#na');if(!tm)return;
+  const left=Math.max(0,Math.ceil((H.endAt-Date.now())/1000));
+  tm.textContent=Math.min(left,H.quiz.questions[H.qi].time);tm.classList.toggle('low',left<=5);
+  const on=[...H.players.values()];na.textContent=on.filter(p=>p.answers[H.qi]).length+' de '+on.filter(p=>p.online).length;
+}
+function reveal(){
+  if(!H||H.phase!=='question')return;
+  clearInterval(H.timer);H.phase='reveal';
+  const Q=H.quiz.questions[H.qi],cnt=Q.options.map(()=>0);
+  H.players.forEach(p=>{const a=p.answers[H.qi];if(a)cnt[a.c]++});
+  const max=Math.max(1,...cnt);
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><span style="font-weight:700">${H.qi+1} / ${H.quiz.questions.length}</span></header>
+  <div class="game"><div class="qtext">${esc(Q.text)}</div>
+   <div class="dist">${Q.options.map((o,j)=>`<div class="col ${j===Q.correct?'':'dim'}"><div class="lbl">${cnt[j]}${j===Q.correct?' ✓':''}</div><div class="barv c${j}" style="height:${8+cnt[j]/max*85}%">${SH[j]}</div></div>`).join('')}</div>
+   <div class="answers">${Q.options.map((o,j)=>`<div class="ans c${j} ${j===Q.correct?'':'dim'}">${SH[j]}<span>${esc(o)}</span>${j===Q.correct?'<span class="ck">✓</span>':''}</div>`).join('')}</div>
+   <div class="ctl"><button class="btn pri big" id="primary">Marcador</button></div></div>`;
+  
+  $('#primary').onclick=board;broadcast();
+}
+function board(){
+  H.phase='board';const r=ranking().slice(0,5),last=H.qi===H.quiz.questions.length-1;
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><span style="font-weight:700">${H.qi+1} / ${H.quiz.questions.length}</span></header>
+  <div class="game"><div class="title-band">Marcador</div>
+   <div class="board">${r.map((p,k)=>{const a=p.answers[H.qi];return`<div class="row" style="animation-delay:${k*.08}s"><span class="pos">${k+1}º</span><span class="nm">${esc(p.name)}${p.streak>=3?` <small style="color:#d16f00">🔥 ${p.streak}</small>`:''}</span><span class="pt">${fmt(p.score)}</span>${a&&a.pts?`<small style="color:var(--green);min-width:4em;text-align:right">+${fmt(a.pts)}</small>`:'<small style="min-width:4em"></small>'}</div>`}).join('')||'<p style="text-align:center">Nadie respondió.</p>'}</div>
+   <div class="ctl"><button class="btn pri big" id="primary">${last?'Resultado final':'Siguiente pregunta'}</button></div></div>`;
+  $('#primary').onclick=()=>last?finish():startQuestion(H.qi+1);
+}
+function finish(){
+  H.phase='end';clearInterval(H.timer);removeEventListener('beforeunload',warnLeave);
+  const r=ranking(),pod=[r[1],r[0],r[2]];
+  app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><button class="btn ghost sm" id="fs">Pantalla completa</button></header>
+  <div class="game"><div class="title-band">${esc(H.quiz.title)}</div>
+   <div class="podium">${pod.map((p,k)=>p?`<div class="pod p${[2,1,3][k]}"><div class="nm">${esc(p.name)}</div><div class="pt">${fmt(p.score)} pts</div><div class="blk">${[2,1,3][k]}</div></div>`:'').join('')}</div>
+   ${r.length>3?`<div class="board mini">${r.slice(3,10).map((p,k)=>`<div class="row"><span class="pos">${k+4}º</span><span class="nm">${esc(p.name)}</span><span class="pt">${fmt(p.score)}</span></div>`).join('')}</div>`:''}
+   <div class="ctl" style="justify-content:center"><button class="btn" id="csv">Descargar resultados (CSV)</button><button class="btn ghost" id="again">Jugar de nuevo</button><button class="btn pri" id="primary">Volver a los cuestionarios</button></div></div>`;
+  broadcast();
+  $('#fs').onclick=fullscreen;
+  $('#csv').onclick=()=>{const Qs=H.quiz.questions,cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const rows=[['Posición','Nombre','Puntaje','Aciertos',...Qs.map((q,i)=>'P'+(i+1)+' (pts)'),...Qs.map((q,i)=>'P'+(i+1)+' (tiempo s)')]];
+    r.forEach((p,k)=>rows.push([k+1,p.name,p.score,Object.values(p.answers).filter(a=>a.ok).length,...Qs.map((q,i)=>p.answers[i]?p.answers[i].pts:''),...Qs.map((q,i)=>p.answers[i]?(p.answers[i].ms/1000).toFixed(1):'')]));
+    download('resultados-'+H.pin+'.csv','﻿'+rows.map(x=>x.map(cell).join(';')).join('\r\n'),'text/csv')};
+  $('#again').onclick=()=>{H.players.forEach(p=>{p.score=0;p.answers={};p.streak=0});H.phase='lobby';H.qi=-1;addEventListener('beforeunload',warnLeave);broadcast();renderLobby()};
+  $('#primary').onclick=quitHost;
+}
+
+/* ================= PARTICIPANTE ================= */
+let P=null;
+function joinGame(pin,nick){
+  if(!peerOk())return toast('Sin internet para conectar. Revisa la red y recarga.');
+  let pid=null;try{pid=sessionStorage.getItem('es-qav-pid-'+pin);if(!pid){pid=uid();sessionStorage.setItem('es-qav-pid-'+pin,pid)}}catch(e){pid=uid()}
+  P={imgs:{},pin,nick,id:pid,peer:new Peer(),conn:null,joined:false,tries:0,st:null,tick:null,done:false};
+  pScreen('<div class="center"><div><div class="spin"></div><h2>Conectando…</h2><p>PIN '+esc(pin)+'</p></div></div>');
+  const peer=P.peer;
+  peer.on('open',()=>{if(P?.peer===peer)connectHost()});
+  peer.on('error',e=>{if(P?.peer!==peer)return;
+    if(e.type==='peer-unavailable'){if(!P.joined){pFail('No encontramos un juego con el PIN '+P.pin+'. Revisa el número en la pantalla.');}else retry();return}
+    if(!P.joined&&['network','server-error','socket-error','browser-incompatible'].includes(e.type))pFail('No se pudo conectar ('+e.type+'). Revisa la internet.');});
+  peer.on('disconnected',()=>{if(P?.peer===peer&&!P.done)setTimeout(()=>{try{peer.reconnect()}catch(x){}},1000)});
+}
+function connectHost(){
+  if(!P||P.done)return;
+  const conn=P.peer.connect(PREFIX+P.pin,{reliable:true});P.conn=conn;
+  conn.on('open',()=>{P.tries=0;conn.send({t:'join',id:P.id,name:P.nick})});
+  conn.on('data',onPlayerData);
+  conn.on('close',()=>{if(P&&P.conn===conn&&!P.done)retry()});
+}
+function retry(){
+  if(!P||P.done)return;
+  if(++P.tries>15)return pFail('Se perdió la conexión con el presentador.');
+  const b=$('#conn');if(b)b.hidden=false;
+  setTimeout(connectHost,1500+P.tries*500);
+}
+function pFail(m){if(!P)return;P.done=true;clearInterval(P.tick);try{P.peer.destroy()}catch(e){}
+  pScreen(`<div class="center"><div><h2>Ups</h2><p>${esc(m)}</p><button class="btn pri" id="home" style="margin-top:16px">Volver</button></div></div>`,true);
+  $('#home').onclick=()=>{const pin=P.pin;P=null;renderHome(pin)}}
+function pScreen(inner,noBar){
+  app.innerHTML=`<div class="pl">${noBar?'':`<div class="info"><span>${esc(P?.nick||'')}</span><span>PIN ${esc(P?.pin||'')}</span></div><div class="banner" id="conn" hidden>Reconectando…</div>`}${inner}</div>`;
+}
+function onPlayerData(d){
+  if(!P||!d||typeof d!=='object')return;
+  if(d.t==='img'){const src=String(d.src||'');if(okImg(src))P.imgs[+d.i]=src;return}
+  if(d.t==='welcome'){P.joined=true;P.nick=String(d.name||P.nick);P.title=String(d.title||'');return}
+  if(d.t==='kicked'){P.done=true;return pFail('El presentador te quitó del juego.')}
+  if(d.t==='msg'){P.done=true;return pFail(String(d.text||'Juego terminado.'))}
+  if(d.t!=='state')return;
+  const b=$('#conn');if(b)b.hidden=true;
+  const s=d;clearInterval(P.tick);
+  if(s.phase==='lobby'){
+    pScreen(`<div class="center"><div><h2>¡Entraste!</h2><p>${esc(P.title)}</p><p>Busca tu nombre en la pantalla y espera el inicio.</p></div></div>`);
+  }else if(s.phase==='question'){
+    const opts=Array.isArray(s.opts)?s.opts:[];
+    if(s.answered!=null){
+      pScreen(`<div class="pq">${esc(s.text)}</div><div class="center"><div><div class="pbtn c${+s.answered}" style="width:120px;height:120px;min-height:0;margin:0 auto 16px">${SH[+s.answered]||''}</div><h2>¡Respuesta enviada!</h2><p>Espera a los demás participantes…</p></div></div>`);
+      return;
+    }
+    pScreen(`${P.imgs[+s.i]?`<div class="pimg"><img src="${esc(P.imgs[+s.i])}" alt=""></div>`:''}<div class="pq">${esc(s.text)}</div><div class="pgrid">${opts.map((o,j)=>`<button class="pbtn c${j}" data-c="${j}">${SH[j]}<span>${esc(o)}</span></button>`).join('')}</div>
+     <div class="foot-bar"><span>Pregunta ${+s.i+1} de ${+s.n}</span><span id="pt">${Math.ceil(Math.max(0,s.left)/1000)} s</span></div>`);
+    const end=Date.now()+(+s.left||0);
+    P.tick=setInterval(()=>{const el=$('#pt');const l=Math.max(0,Math.ceil((end-Date.now())/1000));if(el)el.textContent=l+' s';if(l<=0){clearInterval(P.tick);app.querySelectorAll('.pbtn').forEach(x=>x.disabled=true)}},250);
+    app.querySelectorAll('.pbtn').forEach(x=>x.onclick=()=>{
+      try{P.conn.send({t:'answer',i:+s.i,c:+x.dataset.c})}catch(e){return toast('Sin conexión, inténtalo de nuevo.')}
+      if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+      clearInterval(P.tick);
+      pScreen(`<div class="pq">${esc(s.text)}</div><div class="center"><div><div class="pbtn c${x.dataset.c}" style="width:120px;height:120px;min-height:0;margin:0 auto 16px">${SH[+x.dataset.c]}</div><h2>¡Respuesta enviada!</h2><p>Espera…</p></div></div>`);
+    });
+  }else if(s.phase==='result'){
+    const cls=s.ok===true?'ok':s.ok===false?'no':'none';
+    const head=s.ok===true?'¡Correcto!':s.ok===false?'Incorrecto':'Se acabó el tiempo';
+    pScreen(`<div class="res ${cls}"><div><h2>${head}</h2>
+      ${s.ok?`<div class="pts">+${fmt(s.pts)}</div>${s.streak>=2?`<p>Racha de ${+s.streak} aciertos 🔥</p>`:''}`:`<p>Respuesta correcta: <b>${esc(s.right)}</b></p>`}
+      <p style="font-size:20px;margin-top:16px">Estás en el puesto <b>${+s.rank}º</b> de ${+s.total}</p></div></div>
+      <div class="foot-bar"><span>${esc(P.nick)}</span><span>${fmt(+s.score||0)} pts</span></div>`);
+  }else if(s.phase==='end'){
+    P.done=true;
+    pScreen(`<div class="center"><div><p>¡Fin del juego!</p><h2 style="font-size:64px;margin:10px 0">${+s.rank}º</h2><p>lugar entre ${+s.total}</p><div class="pts" style="font-size:28px;font-weight:800;margin-top:14px">${fmt(+s.score||0)} puntos</div>
+     <button class="btn" id="home" style="margin-top:24px">Salir</button></div></div>`);
+    $('#home').onclick=()=>{try{P.peer.destroy()}catch(e){}P=null;renderHome('')};
+  }
+}
+
+/* atalhos do apresentador: Enter / espaço / → avançam */
+addEventListener('keydown',e=>{
+  if(!H||!['Enter',' ','ArrowRight'].includes(e.key))return;
+  if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName))return;
+  const b=$('#primary');if(b&&!b.disabled){e.preventDefault();b.click()}
+});
+
+start();
+}
+</script>
+</body>
+</html>
