@@ -143,6 +143,7 @@ h1,h2,h3{margin:0 0 10px;line-height:1.1;text-wrap:balance}
 .pbtn{border:0;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:17px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.25);min-height:120px;text-align:center}
 .pbtn svg{width:48px;height:48px;fill:#fff}
 .pbtn.two{grid-column:span 1}
+.pimg{display:flex;justify-content:center}.pimg img{max-width:100%;max-height:30vh;border-radius:12px;background:#fff;object-fit:contain}
 .pq{background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;font-weight:700;font-size:17px;text-align:center}
 .res{flex:1;display:grid;place-items:center;text-align:center;border-radius:18px;padding:24px}
 .res.ok{background:var(--green)}.res.no{background:var(--red)}.res.none{background:#454b7a}
@@ -337,7 +338,7 @@ function renderEditor(qi){
      <div class="imgbox" data-drop="${i}">${okImg(q.img)?`<img src="${esc(q.img)}" alt="Imagem da pergunta ${i+1}">`:''}
       <div class="ia"><label class="btn sm" style="background:#eef0f8">${q.img?'Trocar imagem':'+ Imagem'}<input type="file" accept="image/*" data-f="img" data-q="${i}" hidden></label>
       ${q.img?`<button class="btn danger sm" data-s="noimg" data-q="${i}">Remover</button>`:`<input type="text" data-f="imgurl" data-q="${i}" placeholder="ou cole um link https:// de imagem" aria-label="Link da imagem">`}
-      <span class="hint">${q.img?'Aparece na tela projetada.':'Arraste uma figura aqui, escolha um arquivo ou cole (Ctrl+V) com o cursor nesta pergunta.'}</span></div></div>
+      <span class="hint">${q.img?'Aparece na tela projetada e no celular dos participantes.':'Arraste uma figura aqui, escolha um arquivo ou cole (Ctrl+V) com o cursor nesta pergunta.'}</span></div></div>
      <div class="opts" style="margin-top:12px">${[0,1,2,3].map(j=>optRow(q,i,j)).join('')}</div>
      <p class="hint">Marque o círculo da alternativa correta. Deixe vazias as que não usar.</p></div>`).join('')}
    <div class="bar-actions"><button class="btn" id="addQ">+ Pergunta de múltipla escolha</button><button class="btn" id="addTF">+ Verdadeiro ou falso</button></div>
@@ -403,6 +404,7 @@ function openPeer(tries){
     conn.on('close',gone);conn.on('error',gone);
   });
 }
+const sendImg=p=>{if(H.phase!=='question')return;const Q=H.quiz.questions[H.qi];if(okImg(Q.img)&&p.imgFor!==H.qi){send(p,{t:'img',i:H.qi,src:Q.img});p.imgFor=H.qi}};
 const send=(p,m)=>{try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}};
 function cleanName(s){return String(s||'').replace(/[\u0000-\u001f​-‏‪-‮]/g,'').replace(/\s+/g,' ').trim().slice(0,18)}
 function onHostData(conn,d){
@@ -419,7 +421,7 @@ function onHostData(conn,d){
       while(taken())name=base.slice(0,15)+' '+(n++);
       p={id,name,conn,online:true,score:0,answers:{},streak:0};H.players.set(id,p);
     }
-    send(p,{t:'welcome',name:p.name,title:H.quiz.title});
+    send(p,{t:'welcome',name:p.name,title:H.quiz.title});p.imgFor=-1;sendImg(p);
     sendState(p);refreshHost();
   }else if(d.t==='answer'){
     const p=[...H.players.values()].find(x=>x.conn===conn);if(!p)return;
@@ -493,7 +495,7 @@ function startQuestion(i){
    <div class="answers">${opts}</div>
    <div class="ctl"><button class="btn ghost" id="primary">Encerrar tempo</button></div></div>`;
   $('#fs').onclick=fullscreen;$('#primary').onclick=reveal;
-  broadcast();clearInterval(H.timer);H.timer=setInterval(()=>{updateQ();if(Date.now()>=H.endAt)reveal()},200);updateQ();
+  H.players.forEach(sendImg);broadcast();clearInterval(H.timer);H.timer=setInterval(()=>{updateQ();if(Date.now()>=H.endAt)reveal()},200);updateQ();
 }
 function updateQ(){
   const tm=$('#tm'),na=$('#na');if(!tm)return;
@@ -546,7 +548,7 @@ let P=null;
 function joinGame(pin,nick){
   if(!peerOk())return toast('Sem internet para conectar. Verifique a rede e recarregue.');
   let pid=null;try{pid=sessionStorage.getItem('qav-pid-'+pin);if(!pid){pid=uid();sessionStorage.setItem('qav-pid-'+pin,pid)}}catch(e){pid=uid()}
-  P={pin,nick,id:pid,peer:new Peer(),conn:null,joined:false,tries:0,st:null,tick:null,done:false};
+  P={imgs:{},pin,nick,id:pid,peer:new Peer(),conn:null,joined:false,tries:0,st:null,tick:null,done:false};
   pScreen('<div class="center"><div><div class="spin"></div><h2>Conectando…</h2><p>PIN '+esc(pin)+'</p></div></div>');
   const peer=P.peer;
   peer.on('open',()=>{if(P?.peer===peer)connectHost()});
@@ -576,6 +578,7 @@ function pScreen(inner,noBar){
 }
 function onPlayerData(d){
   if(!P||!d||typeof d!=='object')return;
+  if(d.t==='img'){const src=String(d.src||'');if(okImg(src))P.imgs[+d.i]=src;return}
   if(d.t==='welcome'){P.joined=true;P.nick=String(d.name||P.nick);P.title=String(d.title||'');return}
   if(d.t==='kicked'){P.done=true;return pFail('Você foi removido do jogo pelo apresentador.')}
   if(d.t==='msg'){P.done=true;return pFail(String(d.text||'Jogo encerrado.'))}
@@ -590,7 +593,7 @@ function onPlayerData(d){
       pScreen(`<div class="pq">${esc(s.text)}</div><div class="center"><div><div class="pbtn c${+s.answered}" style="width:120px;height:120px;min-height:0;margin:0 auto 16px">${SH[+s.answered]||''}</div><h2>Resposta enviada!</h2><p>Aguarde os outros participantes…</p></div></div>`);
       return;
     }
-    pScreen(`<div class="pq">${esc(s.text)}</div><div class="pgrid">${opts.map((o,j)=>`<button class="pbtn c${j}" data-c="${j}">${SH[j]}<span>${esc(o)}</span></button>`).join('')}</div>
+    pScreen(`${P.imgs[+s.i]?`<div class="pimg"><img src="${esc(P.imgs[+s.i])}" alt=""></div>`:''}<div class="pq">${esc(s.text)}</div><div class="pgrid">${opts.map((o,j)=>`<button class="pbtn c${j}" data-c="${j}">${SH[j]}<span>${esc(o)}</span></button>`).join('')}</div>
      <div class="foot-bar"><span>Pergunta ${+s.i+1} de ${+s.n}</span><span id="pt">${Math.ceil(Math.max(0,s.left)/1000)} s</span></div>`);
     const end=Date.now()+(+s.left||0);
     P.tick=setInterval(()=>{const el=$('#pt');const l=Math.max(0,Math.ceil((end-Date.now())/1000));if(el)el.textContent=l+' s';if(l<=0){clearInterval(P.tick);app.querySelectorAll('.pbtn').forEach(x=>x.disabled=true)}},250);
