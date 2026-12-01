@@ -89,6 +89,13 @@ h1,h2,h3{margin:0 0 10px;line-height:1.1;text-wrap:balance}
 /* game (host) */
 .game{flex:1;display:flex;flex-direction:column;padding:0 max(3vw,14px) 20px}
 .qtext{background:#fff;color:var(--ink);border-radius:16px;padding:clamp(16px,2.5vw,30px);text-align:center;font-size:clamp(24px,3.6vw,50px);font-weight:700;line-height:1.15;text-wrap:balance}
+.imgbox{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.imgbox.drag{border-color:var(--blue);background:#eef4ff}
+.imgbox img{max-width:220px;max-height:140px;border-radius:8px;object-fit:contain;background:#f4f5fa}
+.imgbox .ia{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 240px}
+.imgbox .ia input[type=text]{flex:1 1 200px;font-size:14px;padding:8px 10px}
+.qimg{flex:1 1 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:0}
+.qimg img{max-width:100%;max-height:min(42vh,460px);border-radius:12px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
 .mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;min-height:160px}
 .timer{width:clamp(90px,12vw,150px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(36px,5vw,64px);font-weight:800;background:var(--accent);color:#1d1600;position:relative}
 .timer.low{background:var(--red);color:#fff;animation:pulse 1s infinite}
@@ -172,7 +179,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const SH=['<svg viewBox="0 0 32 32"><path d="M16 4 29 27H3Z"/></svg>','<svg viewBox="0 0 32 32"><path d="M16 2 30 16 16 30 2 16Z"/></svg>','<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/></svg>','<svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="2"/></svg>'];
 const PREFIX='quizaovivo-v1-';
 const LOGO='<div class="logo"><i><b></b><b></b><b></b><b></b></i>Quiz ao Vivo</div>';
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const fmt=n=>Math.round(n).toLocaleString('pt-BR');
 let toastT;
@@ -203,7 +210,16 @@ const MOD1={id:'bioetica-modulo1',title:'Bioética – Módulo 1',questions:[
 let quizzes=store.get('qav-quizzes',null);
 if(!Array.isArray(quizzes)){quizzes=[JSON.parse(JSON.stringify(SAMPLE))];store.set('qav-quizzes',quizzes)}
 if(!store.get('qav-seed-m1',false)){if(!quizzes.some(q=>q.id===MOD1.id))quizzes.unshift(JSON.parse(JSON.stringify(MOD1)));store.set('qav-quizzes',quizzes);store.set('qav-seed-m1',true)}
-const saveQuizzes=()=>store.set('qav-quizzes',quizzes);
+const saveQuizzes=()=>{if(!store.set('qav-quizzes',quizzes))toast('Espaço do navegador cheio: remova imagens ou quizzes antigos (exporte antes).')};
+const okImg=v=>typeof v==='string'&&(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)||/^https:\/\/[^\s"'<>]+$/.test(v));
+/* reduz a imagem para no máx. 1280×800 e ~150 KB, para caber no navegador */
+function imgFromFile(file){return new Promise((ok,no)=>{
+  if(!file||!/^image\//.test(file.type))return no(new Error('não é uma imagem'));
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/im.naturalWidth,800/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    URL.revokeObjectURL(url);let d=c.toDataURL('image/jpeg',.82);if(d.length>400000)d=c.toDataURL('image/jpeg',.6);ok(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('imagem ilegível'))};im.src=url})}
 const blankQ=(tf)=>tf?{text:'',options:['Verdadeiro','Falso'],correct:0,time:20,points:1}:{text:'',options:['','','',''],correct:0,time:20,points:1};
 
 function cleanQuiz(q){
@@ -213,14 +229,14 @@ function cleanQuiz(q){
     if(!String(x.text).trim())errs.push(`Pergunta ${i+1}: falta o enunciado.`);
     else if(idx.length<2)errs.push(`Pergunta ${i+1}: preencha ao menos 2 alternativas.`);
     else if(!idx.includes(x.correct))errs.push(`Pergunta ${i+1}: marque a alternativa correta.`);
-    else out.push({text:x.text.trim(),options:idx.map(j=>x.options[j].trim()),correct:idx.indexOf(x.correct),time:+x.time||20,points:+x.points});
+    else out.push({text:x.text.trim(),options:idx.map(j=>x.options[j].trim()),correct:idx.indexOf(x.correct),time:+x.time||20,points:+x.points,img:okImg(x.img)?x.img:''});
   });
   return {title:q.title||'Quiz',questions:out,errs};
 }
 
 
 function fromJson(t){const d=JSON.parse(t);if(!Array.isArray(d.questions))throw new Error('formato desconhecido');
-  return {id:uid(),title:String(d.title||'Importado'),questions:d.questions.map(q=>({text:String(q.text||''),options:(q.options||[]).slice(0,4).map(String),correct:+q.correct||0,time:+q.time||20,points:q.points==null?1:+q.points}))}}
+  return {id:uid(),title:String(d.title||'Importado'),questions:d.questions.map(q=>({text:String(q.text||''),options:(q.options||[]).slice(0,4).map(String),correct:+q.correct||0,time:+q.time||20,points:q.points==null?1:+q.points,img:okImg(q.img)?q.img:''}))}}
 let xlsxLib=null;
 function loadXlsx(){return xlsxLib||(xlsxLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{xlsxLib=null;no(new Error('sem internet para ler planilhas'))};document.head.appendChild(sc)}))}
 /* Lê o modelo de planilha do Kahoot: Pergunta | Resposta 1–4 | Tempo | Resposta(s) correta(s) */
@@ -299,7 +315,8 @@ function renderLibrary(){
 }
 
 /* ---------- editor ---------- */
-let editHandler=null;
+let editHandler=null,pasteHandler=null;
+addEventListener('paste',e=>pasteHandler&&pasteHandler(e));
 function renderEditor(qi){
   const quiz=quizzes[qi];
   const optRow=(q,i,j)=>`<div class="opt ${q.correct===j?'ok':''}"><span class="sh c${j}">${SH[j]}</span>
@@ -317,7 +334,11 @@ function renderEditor(qi){
      <label class="l" for="t${i}">Pergunta</label><textarea id="t${i}" data-f="text" data-q="${i}" maxlength="240" placeholder="Digite a pergunta">${esc(q.text)}</textarea>
      <div class="meta"><div><label class="l">Tempo</label><select data-f="time" data-q="${i}">${[5,10,15,20,30,45,60,90,120,240].map(t=>`<option value="${t}" ${+q.time===t?'selected':''}>${t} s</option>`).join('')}</select></div>
      <div><label class="l">Pontos</label><select data-f="points" data-q="${i}">${[[1,'Normais'],[2,'Em dobro'],[0,'Sem pontos']].map(([v,l])=>`<option value="${v}" ${+q.points===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
-     <div class="opts">${[0,1,2,3].map(j=>optRow(q,i,j)).join('')}</div>
+     <div class="imgbox" data-drop="${i}">${okImg(q.img)?`<img src="${esc(q.img)}" alt="Imagem da pergunta ${i+1}">`:''}
+      <div class="ia"><label class="btn sm" style="background:#eef0f8">${q.img?'Trocar imagem':'+ Imagem'}<input type="file" accept="image/*" data-f="img" data-q="${i}" hidden></label>
+      ${q.img?`<button class="btn danger sm" data-s="noimg" data-q="${i}">Remover</button>`:`<input type="text" data-f="imgurl" data-q="${i}" placeholder="ou cole um link https:// de imagem" aria-label="Link da imagem">`}
+      <span class="hint">${q.img?'Aparece na tela projetada.':'Arraste uma figura aqui, escolha um arquivo ou cole (Ctrl+V) com o cursor nesta pergunta.'}</span></div></div>
+     <div class="opts" style="margin-top:12px">${[0,1,2,3].map(j=>optRow(q,i,j)).join('')}</div>
      <p class="hint">Marque o círculo da alternativa correta. Deixe vazias as que não usar.</p></div>`).join('')}
    <div class="bar-actions"><button class="btn" id="addQ">+ Pergunta de múltipla escolha</button><button class="btn" id="addTF">+ Verdadeiro ou falso</button></div>
   </div>`;
@@ -329,13 +350,23 @@ function renderEditor(qi){
   if(editHandler){app.removeEventListener('input',editHandler);app.removeEventListener('change',editHandler)}
   editHandler=onEdit;app.addEventListener('input',onEdit);app.addEventListener('change',onEdit);
   function onEdit(e){if(!document.body.contains(e.target)||!$('#tt'))return;const t=e.target,f=t.dataset.f;if(!f)return;const q=quiz.questions[+t.dataset.q];
+    if(f==='img'){const file=t.files&&t.files[0];if(file)setImg(+t.dataset.q,file);return}
+    if(f==='imgurl'){if(e.type!=='change')return;const v=t.value.trim();if(!v)return;if(!okImg(v))return toast('Use um link que comece com https://');q.img=v;return rerender()}
     if(f==='text')q.text=t.value;else if(f==='opt')q.options[+t.dataset.o]=t.value;else if(f==='time')q.time=+t.value;else if(f==='points')q.points=+t.value;
     else if(f==='cor'){q.correct=+t.dataset.o;t.closest('.opts').querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('ok',j===q.correct))}
     save()}
+  function setImg(i,file){imgFromFile(file).then(d=>{quiz.questions[i].img=d;rerender()}).catch(err=>toast('Não foi possível usar a imagem: '+err.message))}
+  app.querySelectorAll('[data-drop]').forEach(b=>{const i=+b.dataset.drop;
+    b.ondragover=e=>{e.preventDefault();b.classList.add('drag')};b.ondragleave=()=>b.classList.remove('drag');
+    b.ondrop=e=>{e.preventDefault();b.classList.remove('drag');const f=[...(e.dataTransfer?.files||[])].find(x=>/^image\//.test(x.type));if(f)setImg(i,f);else toast('Solte um arquivo de imagem.')}});
+  pasteHandler=e=>{if(!$('#tt'))return;const card=document.activeElement?.closest?.('.qcard');if(!card)return;
+    const it=[...(e.clipboardData?.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;
+    e.preventDefault();setImg(+card.querySelector('[data-drop]').dataset.drop,it.getAsFile())};
   const rerender=(focus)=>{saveQuizzes();const y=scrollY;renderEditor(qi);scrollTo(0,y);if(focus!=null){const el=$('#t'+focus);el?.focus();el?.scrollIntoView({block:'center'})}};
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,a=b.dataset.s,Q=quiz.questions;
     if(a==='up')[Q[i-1],Q[i]]=[Q[i],Q[i-1]];
     if(a==='down')[Q[i+1],Q[i]]=[Q[i],Q[i+1]];
+    if(a==='noimg'){Q[i].img='';return rerender()}
     if(a==='dup')Q.splice(i+1,0,JSON.parse(JSON.stringify(Q[i])));
     if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar?';return}Q.splice(i,1)}
     rerender()});
@@ -458,7 +489,7 @@ function startQuestion(i){
   const opts=Q.options.map((o,j)=>`<div class="ans c${j}">${SH[j]}<span>${esc(o)}</span></div>`).join('');
   app.innerHTML=`<header class="top">${LOGO}<span class="sp"></span><span style="font-weight:700">${i+1} / ${H.quiz.questions.length}</span><button class="btn ghost sm" id="fs">Tela cheia</button></header>
   <div class="game"><div class="qtext">${esc(Q.text)}</div>
-   <div class="mid"><div class="timer" id="tm">${Q.time}</div><div class="stat"><b id="na">0</b>respostas</div></div>
+   <div class="mid"><div class="timer" id="tm">${Q.time}</div>${okImg(Q.img)?`<div class="qimg"><img src="${esc(Q.img)}" alt=""></div>`:''}<div class="stat"><b id="na">0</b>respostas</div></div>
    <div class="answers">${opts}</div>
    <div class="ctl"><button class="btn ghost" id="primary">Encerrar tempo</button></div></div>`;
   $('#fs').onclick=fullscreen;$('#primary').onclick=reveal;
